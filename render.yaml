@@ -1,3 +1,9 @@
+databases:
+  - name: stocknav-db
+    plan: free
+    databaseName: stocknav
+    user: stocknav
+
 services:
   - type: web
     name: stocknav-api
@@ -9,23 +15,25 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: stocknav-db
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PIN
         sync: false
+      # Deterministic URL derived from the static site below. If you rename
+      # stocknav-web, update these two values (and CORS_ORIGINS) after deploy.
       - key: FRONTEND_URL
-        sync: false
+        value: https://stocknav-web.onrender.com
       - key: CORS_ORIGINS
-        sync: false
-      - key: RESEND_API_KEY
-        sync: false
+        value: https://stocknav-web.onrender.com
+      # Optional: enable transactional email + newsletter sync by adding your
+      # Resend credentials. Without RESEND_API_KEY, signups auto-confirm.
       - key: RESEND_FROM_EMAIL
-        sync: false
-      - key: RESEND_AUDIENCE_ID
-        sync: false
+        value: Stock Navigators <onboarding@resend.dev>
       - key: DEV_MODE
         value: "false"
       - key: SEED_DEMO_USERS
@@ -38,7 +46,10 @@ services:
     staticPublishPath: ./dist
     envVars:
       - key: VITE_API_URL
-        sync: false
+        fromService:
+          type: web
+          name: stocknav-api
+          property: host
     routes:
       - type: rewrite
         source: /*

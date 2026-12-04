@@ -12,12 +12,20 @@ class Base(DeclarativeBase):
     pass
 
 
+database_url = settings.DATABASE_URL
+# Normalise legacy/plain Postgres URLs (e.g. Render's `postgres://`) to the
+# explicit psycopg2 dialect that SQLAlchemy 2 understands.
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql+psycopg2://", 1)
+elif database_url.startswith("postgresql://"):
+    database_url = database_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+
 connect_args = {}
-if settings.DATABASE_URL.startswith("sqlite"):
+if database_url.startswith("sqlite"):
     # allow access from multiple threads
     connect_args["check_same_thread"] = False
 
-engine = create_engine(settings.DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
+engine = create_engine(database_url, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
