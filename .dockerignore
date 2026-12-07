@@ -10,6 +10,6 @@ backend/.venv
 *.log
 .git
 .gitignore
-.env
-.env.*
-!/.env.example
+**/.env
+**/.env.*
+!**/.env.example
