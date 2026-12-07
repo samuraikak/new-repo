@@ -154,12 +154,20 @@ button {
   color: #fff;
 }
 
-/* ---------- Prevent iOS auto-zoom when an input is focused ---------- */
+/* ---------- Prevent mobile browser zoom when an input is focused ---------- */
 @media (pointer: coarse) {
   input,
   select,
   textarea {
-    font-size: 16px;
+    font-size: 16px !important;
+  }
+}
+
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 
@@ -1528,6 +1536,7 @@ h1.display {
 }
 
 .auth__form input,
+.auth__form select,
 .auth__form textarea {
   width: 100%;
   padding: 14px 16px;
@@ -1546,6 +1555,7 @@ h1.display {
 }
 
 .auth__form input:focus,
+.auth__form select:focus,
 .auth__form textarea:focus {
   outline: none;
   border-color: var(--brand-green);
@@ -5135,6 +5145,7 @@ h1.display {
 }
 
 [data-theme='dark'] .auth__form input,
+[data-theme='dark'] .auth__form select,
 [data-theme='dark'] .auth__form textarea,
 [data-theme='dark'] .subscribe__form input,
 [data-theme='dark'] .settings__field input,
@@ -5155,6 +5166,7 @@ h1.display {
 }
 
 [data-theme='dark'] .auth__form input:focus,
+[data-theme='dark'] .auth__form select:focus,
 [data-theme='dark'] .auth__form textarea:focus,
 [data-theme='dark'] .settings__field input:focus,
 [data-theme='dark'] .settings__field select:focus,

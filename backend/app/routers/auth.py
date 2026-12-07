@@ -10,6 +10,7 @@ import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 
+from ..activity import record_event
 from ..config import settings
 from ..deps import DbSession, get_current_user, get_current_user_even_if_held
 from ..email import auth_event_html, confirm_email_html, reset_password_html, send_email
@@ -69,6 +70,20 @@ async def register(body: RegisterRequest, db: DbSession) -> AuthResponse:
     db.add(user)
     db.commit()
     db.refresh(user)
+
+    # In-app notification so the admin sees new signups in the console.
+    record_event(
+        db,
+        actor=user,
+        target=user,
+        action="user_signup",
+        detail=f"New account created for {email}.",
+        event_type="user_signup",
+        title="New signup",
+        admin_message=f"New signup: {user.full_name or email} ({email}).",
+        related_user_id=user.id,
+    )
+    db.commit()
 
     token = create_confirm_token(user.id)
     confirm_url = f"{settings.FRONTEND_URL}/confirm-email?token={token}"

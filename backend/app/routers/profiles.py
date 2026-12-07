@@ -35,6 +35,9 @@ def update_profile(
         user.full_name = body.full_name.strip()
     if body.plan is not None:
         user.plan = body.plan
+    if body.avatar is not None:
+        # An empty value removes the photo.
+        user.avatar = body.avatar.strip() or None
     db.commit()
     db.refresh(user)
     return _public(user)

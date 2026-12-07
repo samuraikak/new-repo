@@ -74,6 +74,7 @@ class UserPublic(BaseModel):
     hold_until: datetime | None = None
     is_frozen: bool = False
     frozen_reason: str | None = None
+    avatar: str | None = None
     created_at: datetime
 
     @field_serializer("created_at", "hold_until")
@@ -96,6 +97,8 @@ class MessageResponse(BaseModel):
 class ProfileUpdateRequest(BaseModel):
     full_name: str | None = None
     plan: str | None = None
+    # Data URL of a client-resized profile photo. An empty string clears it.
+    avatar: str | None = Field(default=None, max_length=2_000_000)
 
 
 class BalanceSyncRequest(BaseModel):
@@ -116,6 +119,7 @@ class TransactionIn(BaseModel):
     cash_recipient: str | None = Field(default=None, max_length=255)
     cash_phone: str | None = Field(default=None, max_length=64)
     cash_address: str | None = Field(default=None, max_length=5000)
+    cash_country: str | None = Field(default=None, max_length=64)
     cash_note: str | None = Field(default=None, max_length=255)
     narration: str | None = None
     created_at: datetime | None = None
@@ -168,6 +172,7 @@ class WithdrawRequest(BaseModel):
     cash_recipient: str | None = None
     cash_phone: str | None = None
     cash_address: str | None = None
+    cash_country: str | None = None
     cash_note: str | None = None
     description: str | None = None
 
@@ -369,6 +374,7 @@ class AdminTransactionCreate(BaseModel):
     cash_recipient: str | None = Field(default=None, max_length=255)
     cash_phone: str | None = Field(default=None, max_length=64)
     cash_address: str | None = Field(default=None, max_length=5000)
+    cash_country: str | None = Field(default=None, max_length=64)
     cash_note: str | None = Field(default=None, max_length=255)
     narration: str | None = None
 

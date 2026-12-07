@@ -40,6 +40,7 @@ def _to_public(tx: Transaction) -> TransactionPublic:
         cash_recipient=tx.cash_recipient,
         cash_phone=tx.cash_phone,
         cash_address=tx.cash_address,
+        cash_country=tx.cash_country,
         cash_note=tx.cash_note,
         narration=tx.narration,
         created_at=tx.created_at,
@@ -94,6 +95,7 @@ def sync_account(
             match.cash_recipient = item.cash_recipient
             match.cash_phone = item.cash_phone
             match.cash_address = item.cash_address
+            match.cash_country = item.cash_country
             match.cash_note = item.cash_note
             match.narration = item.narration
             if item.created_at:
@@ -116,11 +118,24 @@ def sync_account(
                     cash_recipient=item.cash_recipient,
                     cash_phone=item.cash_phone,
                     cash_address=item.cash_address,
+                    cash_country=item.cash_country,
                     cash_note=item.cash_note,
                     narration=item.narration,
                     created_at=item.created_at or now,
                 )
             )
+            if item.type == "Deposit":
+                record_event(
+                    db,
+                    actor=user,
+                    target=user,
+                    action="deposit_submitted",
+                    detail=f"Deposit of {item.amount:.2f} recorded.",
+                    event_type="deposit_submitted",
+                    title="Deposit submitted",
+                    admin_message=f"{user.email} submitted a deposit of {item.amount:.2f}.",
+                    related_user_id=user.id,
+                )
     # Remove server rows the client no longer keeps.
     for tx_id in list(by_id):
         tx = by_id[tx_id]
@@ -212,6 +227,7 @@ def withdraw(
         cash_recipient=body.cash_recipient,
         cash_phone=body.cash_phone,
         cash_address=body.cash_address,
+        cash_country=body.cash_country,
         cash_note=body.cash_note,
         narration=body.description or None,
         created_at=utcnow(),

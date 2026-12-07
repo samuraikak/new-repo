@@ -62,6 +62,7 @@ export interface AdminTxCreate {
   cash_recipient?: string | null
   cash_phone?: string | null
   cash_address?: string | null
+  cash_country?: string | null
   cash_note?: string | null
   narration?: string | null
 }
@@ -79,6 +80,7 @@ export interface AdminTransaction {
   cash_recipient: string | null
   cash_phone: string | null
   cash_address: string | null
+  cash_country: string | null
   cash_note: string | null
   narration: string | null
   created_at: string

@@ -95,6 +95,7 @@ export default function WithdrawPin() {
           cashRecipient: pending.cashRecipient,
           cashPhone: pending.cashPhone,
           cashAddress: pending.cashAddress,
+          cashCountry: pending.cashCountry,
           cashNote: pending.cashNote,
           description: pending.description,
         })
@@ -113,6 +114,7 @@ export default function WithdrawPin() {
           cash_recipient: pending.cashRecipient ?? null,
           cash_phone: pending.cashPhone ?? null,
           cash_address: pending.cashAddress ?? null,
+          cash_country: pending.cashCountry ?? null,
           cash_note: pending.cashNote ?? null,
           description: pending.description,
         })
@@ -125,6 +127,7 @@ export default function WithdrawPin() {
           cashRecipient: pending.cashRecipient,
           cashPhone: pending.cashPhone,
           cashAddress: pending.cashAddress,
+          cashCountry: pending.cashCountry,
           cashNote: pending.cashNote,
           description: pending.description,
           serverTx,

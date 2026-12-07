@@ -145,6 +145,7 @@ export interface RemoteUser {
   hold_until?: string | null
   is_frozen?: boolean
   frozen_reason?: string | null
+  avatar?: string | null
   created_at?: string
 }
 
@@ -160,6 +161,7 @@ export function mapRemoteUser(u: RemoteUser): SessionUser {
     holdUntil: u.hold_until ?? null,
     isFrozen: Boolean(u.is_frozen),
     frozenReason: u.frozen_reason ?? null,
+    avatar: u.avatar ?? null,
     demo: false,
   }
 }

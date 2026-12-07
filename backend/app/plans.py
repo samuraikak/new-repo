@@ -16,7 +16,7 @@ PlanSpec = dict[str, object]
 PLANS: dict[str, PlanSpec] = {
     "test": {
         "name": "Test Plan",
-        "roi": 25,
+        "roi": 50,
         "duration_minutes": 60,
         "tool": "Algo Trend (automated AI trading tool)",
         "min_deposit": 100,
@@ -24,16 +24,16 @@ PLANS: dict[str, PlanSpec] = {
     },
     "starter": {
         "name": "Starter",
-        "roi": 40,
-        "duration_minutes": 2 * MINUTES_WEEK,
+        "roi": 75,
+        "duration_minutes": MINUTES_DAY,
         "tool": "Algo Trend (automated AI trading tool)",
         "min_deposit": 1000,
         "max_deposit": 4999,
     },
     "growth": {
         "name": "Growth",
-        "roi": 70,
-        "duration_minutes": MINUTES_MONTH,
+        "roi": 100,
+        "duration_minutes": 2 * MINUTES_DAY,
         "tool": "Trend (automated AI trading tool)",
         "min_deposit": 5000,
         "max_deposit": 9999,

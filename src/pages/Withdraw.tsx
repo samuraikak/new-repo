@@ -5,6 +5,7 @@ import { useAccount, type WithdrawalMethod } from '../lib/account'
 import { CRYPTO_CURRENCIES, getNetworkLabel, type CryptoCurrency } from '../lib/crypto'
 import AmountPresets from '../components/AmountPresets'
 import CryptoPicker from '../components/CryptoPicker'
+import { COUNTRIES, DEFAULT_COUNTRY } from '../lib/countries'
 
 export interface PendingWithdrawal {
   amount: number
@@ -15,6 +16,7 @@ export interface PendingWithdrawal {
   cashRecipient?: string
   cashPhone?: string
   cashAddress?: string
+  cashCountry?: string
   cashNote?: string
   description: string
   receipt: {
@@ -50,6 +52,7 @@ export default function Withdraw() {
   const [cashRecipient, setCashRecipient] = useState('')
   const [cashPhone, setCashPhone] = useState('')
   const [cashAddress, setCashAddress] = useState('')
+  const [cashCountry, setCashCountry] = useState(DEFAULT_COUNTRY)
   const [cashNote, setCashNote] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState(false)
@@ -154,6 +157,11 @@ export default function Withdraw() {
       setMessage('Please enter the full mailing address.')
       return
     }
+    if (byMail && !cashCountry) {
+      setError(true)
+      setMessage('Please select the destination country.')
+      return
+    }
     if (!user?.email) {
       setError(true)
       setMessage('You must be logged in to withdraw funds.')
@@ -174,6 +182,7 @@ export default function Withdraw() {
       cashRecipient: byMail ? cashRecipient.trim() : undefined,
       cashPhone: byMail ? cashPhone.trim() : undefined,
       cashAddress: byMail ? cashAddress.trim() : undefined,
+      cashCountry: byMail ? cashCountry : undefined,
       cashNote: byMail ? cashNote.trim() : undefined,
       description: byMail
         ? `Cash mailing withdrawal to ${cashRecipient.trim()}`
@@ -185,6 +194,7 @@ export default function Withdraw() {
           ? [
               { label: 'Recipient', value: cashRecipient.trim() },
               { label: 'Phone', value: cashPhone.trim() },
+              { label: 'Country', value: cashCountry },
               { label: 'Mailing address', value: cashAddress.trim() },
               ...(cashNote.trim() ? [{ label: 'Delivery note', value: cashNote.trim() }] : []),
             ]
@@ -296,10 +306,22 @@ export default function Withdraw() {
                   required
                   aria-label="Recipient phone number"
                 />
+                <select
+                  value={cashCountry}
+                  onChange={(e) => setCashCountry(e.target.value)}
+                  required
+                  aria-label="Country"
+                >
+                  {COUNTRIES.map((country) => (
+                    <option key={country} value={country}>
+                      {country}
+                    </option>
+                  ))}
+                </select>
                 <textarea
                   className="withdraw__textarea"
                   rows={3}
-                  placeholder="Full mailing address (street, city, state/province, postal code, country)"
+                  placeholder="Full mailing address (street, city, state/province, postal code)"
                   value={cashAddress}
                   onChange={(e) => setCashAddress(e.target.value)}
                   maxLength={5000}

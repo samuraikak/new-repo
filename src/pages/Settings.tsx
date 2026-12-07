@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { getSession, isDemoSession, isServerError, updateSessionUser, type SessionUser } from '../lib/auth'
 import { apiFetch } from '../lib/api'
+import { fileToAvatarDataUrl } from '../lib/avatar'
 import { useTheme, setThemeMode } from '../lib/theme'
 import {
   getLanguageChoice,
@@ -18,6 +19,7 @@ import {
   type NotificationPrefs,
 } from '../lib/notify'
 import ProBadge from '../components/ProBadge'
+import Avatar from '../components/Avatar'
 import {
   errorMessage,
   fetchWithdrawalPinStatus,
@@ -33,6 +35,11 @@ export default function Settings() {
   const [name, setName] = useState(user?.name ?? '')
   const [profileMsg, setProfileMsg] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+
+  const [avatar, setAvatar] = useState<string | null>(user?.avatar ?? null)
+  const [avatarMsg, setAvatarMsg] = useState<string | null>(null)
+  const [savingAvatar, setSavingAvatar] = useState(false)
+  const avatarInputRef = useRef<HTMLInputElement>(null)
 
   const [currentPw, setCurrentPw] = useState('')
   const [newPw, setNewPw] = useState('')
@@ -110,6 +117,35 @@ export default function Settings() {
     setSaving(false)
   }
 
+  async function saveAvatar(next: string | null) {
+    setSavingAvatar(true)
+    setAvatarMsg(null)
+    try {
+      if (!isDemo) {
+        await apiFetch('/api/profile', { method: 'PATCH', body: JSON.stringify({ avatar: next }) })
+      }
+      updateSessionUser({ avatar: next })
+      setAvatar(next)
+      setAvatarMsg(next ? 'Photo updated.' : 'Photo removed.')
+    } catch {
+      setAvatarMsg('Could not update your photo. Please try again.')
+    } finally {
+      setSavingAvatar(false)
+    }
+  }
+
+  async function handleAvatarPick(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const dataUrl = await fileToAvatarDataUrl(file)
+      await saveAvatar(dataUrl)
+    } catch (err) {
+      setAvatarMsg(err instanceof Error ? err.message : 'Could not read that image.')
+    }
+  }
+
   async function handlePassword(e: FormEvent) {
     e.preventDefault()
     if (newPw.length < 6) {
@@ -156,6 +192,44 @@ export default function Settings() {
         <div className="settings__grid">
           <div className="settings__card">
             <h3 className="settings__title">{t('settings.profile')}</h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 18 }}>
+              <Avatar src={avatar} name={name || user.name} size={72} radius={20} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    disabled={savingAvatar}
+                    onClick={() => avatarInputRef.current?.click()}
+                  >
+                    {savingAvatar ? 'Saving…' : avatar ? 'Change photo' : 'Add photo'}
+                  </button>
+                  {avatar && (
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      disabled={savingAvatar}
+                      onClick={() => void saveAvatar(null)}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <span className="settings__hint">JPG, PNG or GIF — resized automatically.</span>
+              </div>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={handleAvatarPick}
+              />
+            </div>
+            {avatarMsg && (
+              <p className="subscribe__status" role="status" style={{ marginBottom: 12 }}>
+                {avatarMsg}
+              </p>
+            )}
             <form className="settings__form" onSubmit={handleSaveProfile}>
               <label className="settings__field" htmlFor="settings-name">
                 <span className="settings__label">{t('settings.fullName')}</span>

@@ -48,6 +48,7 @@ _MIGRATIONS: dict[str, list[tuple[str, str]]] = {
         ("is_frozen", "BOOLEAN DEFAULT 0"),
         ("frozen_at", "DATETIME"),
         ("frozen_reason", "TEXT"),
+        ("avatar", "TEXT"),
     ],
     "investments": [
         ("roi", "FLOAT DEFAULT 0"),
@@ -58,6 +59,7 @@ _MIGRATIONS: dict[str, list[tuple[str, str]]] = {
         ("cash_recipient", "VARCHAR(255)"),
         ("cash_phone", "VARCHAR(64)"),
         ("cash_address", "TEXT"),
+        ("cash_country", "VARCHAR(64)"),
         ("cash_note", "VARCHAR(255)"),
     ],
     "chat_messages": [
@@ -65,17 +67,48 @@ _MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     ],
 }
 
+# The DDL above uses SQLite-friendly types; translate the ones Postgres
+# does not understand when running against the production database.
+_POSTGRES_DDL = {
+    "DATETIME": "TIMESTAMP WITH TIME ZONE",
+    "BOOLEAN DEFAULT 0": "BOOLEAN DEFAULT FALSE",
+    "FLOAT DEFAULT 0": "DOUBLE PRECISION DEFAULT 0",
+}
+
+
+def _pg_ddl(ddl: str) -> str:
+    return _POSTGRES_DDL.get(ddl, ddl)
+
 
 def _migrate() -> None:
-    if not settings.DATABASE_URL.startswith("sqlite"):
+    is_sqlite = database_url.startswith("sqlite")
+    is_postgres = database_url.startswith("postgresql")
+    if not (is_sqlite or is_postgres):
         return
     with engine.connect() as conn:
         for table, columns in _MIGRATIONS.items():
-            existing = {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}
+            if is_sqlite:
+                existing = {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}
+            else:
+                existing = {
+                    row[0]
+                    for row in conn.execute(
+                        text(
+                            "SELECT column_name FROM information_schema.columns "
+                            "WHERE table_schema = current_schema() AND table_name = :table_name"
+                        ),
+                        {"table_name": table},
+                    )
+                }
             for name, ddl in columns:
                 if name in existing:
                     continue
-                conn.execute(text(f'ALTER TABLE {table} ADD COLUMN "{name}" {ddl}'))
+                if is_postgres:
+                    conn.execute(
+                        text(f'ALTER TABLE {table} ADD COLUMN IF NOT EXISTS "{name}" {_pg_ddl(ddl)}')
+                    )
+                else:
+                    conn.execute(text(f'ALTER TABLE {table} ADD COLUMN "{name}" {ddl}'))
         conn.commit()
 
 

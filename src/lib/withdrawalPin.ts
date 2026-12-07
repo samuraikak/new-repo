@@ -23,6 +23,7 @@ export interface WithdrawalRequest {
   cash_recipient?: string | null
   cash_phone?: string | null
   cash_address?: string | null
+  cash_country?: string | null
   cash_note?: string | null
   description?: string | null
 }

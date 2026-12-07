@@ -20,6 +20,7 @@ export interface Transaction {
   cashRecipient?: string
   cashPhone?: string
   cashAddress?: string
+  cashCountry?: string
   cashNote?: string
   narration?: string
 }
@@ -48,6 +49,7 @@ export interface BackendTx {
   cash_recipient?: string | null
   cash_phone?: string | null
   cash_address?: string | null
+  cash_country?: string | null
   cash_note?: string | null
   narration?: string | null
   created_at?: string | null
@@ -68,6 +70,7 @@ function toUiTx(tx: BackendTx): Transaction {
     cashRecipient: tx.cash_recipient ?? undefined,
     cashPhone: tx.cash_phone ?? undefined,
     cashAddress: tx.cash_address ?? undefined,
+    cashCountry: tx.cash_country ?? undefined,
     cashNote: tx.cash_note ?? undefined,
     narration: tx.narration ?? undefined,
   }
@@ -88,6 +91,7 @@ function toApiTx(tx: Transaction): BackendTx {
     cash_recipient: tx.cashRecipient ?? null,
     cash_phone: tx.cashPhone ?? null,
     cash_address: tx.cashAddress ?? null,
+    cash_country: tx.cashCountry ?? null,
     cash_note: tx.cashNote ?? null,
     narration: tx.narration ?? null,
     created_at: tx.createdAt ?? new Date().toISOString(),
@@ -259,6 +263,7 @@ export function recordWithdrawal(
     cashRecipient?: string
     cashPhone?: string
     cashAddress?: string
+    cashCountry?: string
     cashNote?: string
     description?: string
     serverTx?: BackendTx
@@ -293,6 +298,7 @@ export function recordWithdrawal(
         cashRecipient: opts.cashRecipient,
         cashPhone: opts.cashPhone,
         cashAddress: opts.cashAddress,
+        cashCountry: opts.cashCountry,
         cashNote: opts.cashNote,
       }
   account.transactions.unshift(transaction)

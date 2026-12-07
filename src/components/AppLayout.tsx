@@ -7,6 +7,7 @@ import { t, useLanguage, type TranslationKey } from '../lib/i18n'
 import LiveChat from './LiveChat'
 import NotificationBell from './NotificationBell'
 import ThemeToggle from './ThemeToggle'
+import Avatar from './Avatar'
 
 interface MenuItem {
   label: string
@@ -82,6 +83,7 @@ function AppNavbar() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
+  const [session, setSession] = useState(() => getSession())
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -92,7 +94,7 @@ function AppNavbar() {
   }, [])
 
   useEffect(() => {
-    return onAuthChange(() => getSession())
+    return onAuthChange(() => setSession(getSession()))
   }, [])
 
   const handleLogout = () => {
@@ -133,6 +135,15 @@ function AppNavbar() {
 
         <div className="app-header__spacer" aria-hidden="true" />
         <NotificationBell />
+        {session && (
+          <Link
+            to="/settings"
+            aria-label={t('settings.profile')}
+            style={{ display: 'inline-flex', marginLeft: 8 }}
+          >
+            <Avatar src={session.avatar} name={session.name} size={34} radius={20} />
+          </Link>
+        )}
         <ThemeToggle className="theme-toggle--header" />
       </div>
 

@@ -50,6 +50,8 @@ class User(Base):
     is_frozen: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     frozen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     frozen_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Profile photo stored as a small (client-resized) data URL.
+    avatar: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
@@ -87,6 +89,7 @@ class Transaction(Base):
     cash_recipient: Mapped[str | None] = mapped_column(String(255), nullable=True)
     cash_phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
     cash_address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cash_country: Mapped[str | None] = mapped_column(String(64), nullable=True)
     cash_note: Mapped[str | None] = mapped_column(String(255), nullable=True)
     narration: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

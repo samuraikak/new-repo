@@ -12,6 +12,7 @@ export interface SessionUser {
   holdUntil?: string | null
   isFrozen?: boolean
   frozenReason?: string | null
+  avatar?: string | null
 }
 
 const AUTH_EVENT = 'sn-auth-changed'
@@ -107,6 +108,7 @@ export function setSession() {
 
 /** Apply local edits (e.g. name updates from Settings) to the live session. */
 export function updateSessionUser(patch: Partial<SessionUser>) {
+  if (!currentUser) currentUser = getSession()
   if (!currentUser) return
   currentUser = { ...currentUser, ...patch }
   try {

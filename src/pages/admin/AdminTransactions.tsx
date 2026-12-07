@@ -195,6 +195,12 @@ export default function AdminTransactions() {
                   <strong>{confirm.tx.cash_phone}</strong>
                 </div>
               )}
+              {confirm.tx.cash_country && (
+                <div className="modal__summary-row">
+                  <span>Country</span>
+                  <strong>{confirm.tx.cash_country}</strong>
+                </div>
+              )}
               {confirm.tx.cash_address && (
                 <div className="modal__summary-row modal__summary-row--addr">
                   <span>Mailing address</span>
