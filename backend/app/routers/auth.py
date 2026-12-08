@@ -6,6 +6,7 @@ import logging
 import secrets
 from typing import Annotated
 
+import httpx
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -26,6 +27,7 @@ from ..schemas import (
     MessageResponse,
     RegisterRequest,
     ResetPasswordRequest,
+    SupabaseResetPasswordRequest,
     UserPublic,
 )
 from ..security import (
@@ -212,6 +214,74 @@ def reset_password(body: ResetPasswordRequest, db: DbSession) -> MessageResponse
     user = db.get(User, user_id)
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found.")
+    user.password_hash = hash_password(body.new_password)
+    db.commit()
+    return MessageResponse(ok=True, message="Password updated. You can now sign in.")
+
+
+@router.post("/reset-password-supabase", response_model=MessageResponse)
+async def reset_password_supabase(
+    body: SupabaseResetPasswordRequest,
+    db: DbSession,
+) -> MessageResponse:
+    """Finish a Supabase recovery flow and sync the new password to this app.
+
+    The recovery link creates a short-lived Supabase session. We verify that
+    access token with Supabase, then update the matching local account so the
+    normal Stock Navigators login accepts the new password.
+    """
+    supabase_url = settings.supabase_url
+    supabase_key = settings.supabase_anon_key
+    if not supabase_url or not supabase_key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase password recovery is not configured on this server.",
+        )
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(
+                f"{supabase_url}/auth/v1/user",
+                headers={
+                    "apikey": supabase_key,
+                    "Authorization": f"Bearer {body.access_token}",
+                },
+            )
+    except httpx.HTTPError as exc:
+        logger.warning("[auth] could not verify Supabase recovery token: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not verify the Supabase recovery session. Please try again.",
+        ) from exc
+
+    if response.status_code != status.HTTP_200_OK:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This recovery link is invalid or has expired. Request a new one.",
+        )
+
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Supabase returned an invalid recovery response.",
+        ) from exc
+
+    email = str(payload.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This recovery link is invalid or has expired. Request a new one.",
+        )
+
+    user = db.scalar(select(User).where(User.email == email))
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No Stock Navigators account matches that recovery email.",
+        )
+
     user.password_hash = hash_password(body.new_password)
     db.commit()
     return MessageResponse(ok=True, message="Password updated. You can now sign in.")

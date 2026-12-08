@@ -1,6 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
+import {
+  isSupabaseConfigured,
+  requestSupabasePasswordReset,
+} from '../lib/supabase'
 import EmailInput from '../components/EmailInput'
 
 interface ForgotResult {
@@ -9,6 +13,9 @@ interface ForgotResult {
   reset_url?: string | null
   dev?: boolean
 }
+
+const GENERIC_MESSAGE =
+  'If that email is registered, a password reset link has been sent.'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -23,19 +30,42 @@ export default function ForgotPassword() {
     setMessage(null)
     setError(null)
     setResetUrl(null)
+
+    let supabaseSent = false
+    let supabaseError: string | null = null
+    let backendResult: ForgotResult | null = null
+    let backendError: string | null = null
+
+    if (isSupabaseConfigured()) {
+      try {
+        await requestSupabasePasswordReset(email.trim())
+        supabaseSent = true
+      } catch (err) {
+        supabaseError = err instanceof Error ? err.message : 'Supabase could not send the reset email.'
+      }
+    }
+
     try {
-      const res = await apiFetch<ForgotResult>('/api/auth/forgot-password', {
+      backendResult = await apiFetch<ForgotResult>('/api/auth/forgot-password', {
         method: 'POST',
         auth: false,
         body: JSON.stringify({ email: email.trim() }),
       })
-      setMessage(res.message || 'If that email is registered, a password reset link has been sent.')
-      if (res.reset_url) setResetUrl(res.reset_url)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not request a reset link. Please try again.')
-    } finally {
-      setLoading(false)
+      backendError =
+        err instanceof Error ? err.message : 'Could not request a reset link. Please try again.'
     }
+
+    if (backendResult) {
+      setMessage(backendResult.message || GENERIC_MESSAGE)
+      if (backendResult.reset_url) setResetUrl(backendResult.reset_url)
+    } else if (supabaseSent) {
+      setMessage(GENERIC_MESSAGE)
+    } else {
+      setError(backendError || supabaseError || 'Could not request a reset link. Please try again.')
+    }
+
+    setLoading(false)
   }
 
   return (

@@ -1,6 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
+import {
+  isSupabaseConfigured,
+  onSupabaseAuthChange,
+  restoreSupabaseRecoverySession,
+  signOutSupabase,
+  supabaseHashError,
+  updateSupabasePassword,
+} from '../lib/supabase'
 
 const MIN_PASSWORD = 6
 
@@ -15,10 +23,48 @@ export default function ResetPassword() {
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [checking, setChecking] = useState(isSupabaseConfigured())
+  const [supabaseReady, setSupabaseReady] = useState(false)
+  const [linkError, setLinkError] = useState<string | null>(() => supabaseHashError())
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      return
+    }
+
+    let active = true
+
+    function detect(sessionFound: boolean) {
+      if (!active || !sessionFound) return
+      setSupabaseReady(true)
+      setLinkError(null)
+      setChecking(false)
+      if (typeof window !== 'undefined' && window.location.hash) {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+      }
+    }
+
+    void restoreSupabaseRecoverySession()
+      .then((session) => detect(Boolean(session)))
+      .finally(() => {
+        if (active) setChecking(false)
+      })
+
+    const unsubscribe = onSupabaseAuthChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session)) {
+        detect(true)
+      }
+    })
+
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!token) {
+    if (!supabaseReady && !token) {
       setError('Missing reset token. Use the link from your reset email.')
       return
     }
@@ -33,13 +79,41 @@ export default function ResetPassword() {
     setLoading(true)
     setMessage(null)
     setError(null)
+
     try {
+      if (supabaseReady) {
+        const session = await updateSupabasePassword(password)
+        try {
+          const data = await apiFetch<{ ok?: boolean; message?: string }>(
+            '/api/auth/reset-password-supabase',
+            {
+              method: 'POST',
+              auth: false,
+              body: JSON.stringify({
+                access_token: session.access_token,
+                new_password: password,
+              }),
+            },
+          )
+          await signOutSupabase()
+          setMessage(data.message || 'Password updated. Redirecting to sign in...')
+          window.setTimeout(() => navigate('/login'), 1400)
+        } catch (syncErr) {
+          setError(
+            syncErr instanceof Error
+              ? `Your recovery password was updated, but it could not be synced to your login: ${syncErr.message}`
+              : 'Your recovery password was updated, but it could not be synced to your login. Please try again.',
+          )
+        }
+        return
+      }
+
       const data = await apiFetch<{ ok?: boolean; message?: string }>('/api/auth/reset-password', {
         method: 'POST',
         auth: false,
         body: JSON.stringify({ token, new_password: password }),
       })
-      setMessage(data.message || 'Password updated. Redirecting to sign in…')
+      setMessage(data.message || 'Password updated. Redirecting to sign in...')
       window.setTimeout(() => navigate('/login'), 1400)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not reset your password. Please try again.')
@@ -69,6 +143,8 @@ export default function ResetPassword() {
     </button>
   )
 
+  const hasResetLink = checking || supabaseReady || Boolean(token)
+
   return (
     <section className="page section">
       <div className="container auth">
@@ -76,12 +152,21 @@ export default function ResetPassword() {
           <h1 className="display">Reset Password</h1>
           <p className="auth__hint">Choose a new password for your account.</p>
 
-          {!token ? (
+          {checking ? (
+            <p className="subscribe__status" role="status">
+              Verifying your secure reset link...
+            </p>
+          ) : !hasResetLink ? (
             <p className="subscribe__status is-error" role="alert">
-              This link is missing its reset token. Request a new one below.
+              {linkError || 'This link is missing its reset token. Request a new one below.'}
             </p>
           ) : (
             <form className="auth__form" onSubmit={onSubmit}>
+              {supabaseReady && (
+                <p className="subscribe__status" role="status">
+                  Secure Supabase recovery verified. Set your new password below.
+                </p>
+              )}
               <div className="auth__pwd">
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -121,7 +206,7 @@ export default function ResetPassword() {
           )}
 
           <p className="auth__hint">
-            <Link to="/login">Back to Log In</Link>
+            <Link to="/forgot-password">Request a new link</Link> &middot; <Link to="/login">Back to Log In</Link>
           </p>
         </div>
       </div>
