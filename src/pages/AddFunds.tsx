@@ -15,6 +15,7 @@ export default function AddFunds() {
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [addressOpen, setAddressOpen] = useState(false)
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false)
@@ -37,6 +38,7 @@ export default function AddFunds() {
     setCoin(c)
     setNetworkId(c.networks[0].id)
     setCopied(false)
+    setAddressOpen(false)
   }
 
   async function copyAddress() {
@@ -69,6 +71,15 @@ export default function AddFunds() {
       setCopied(true)
     }
     setTimeout(() => setCopied(false), 2000)
+  }
+
+  function generateAddress() {
+    setCopied(false)
+    setAddressOpen(true)
+  }
+
+  function closeAddress() {
+    setAddressOpen(false)
   }
 
   function onAddFunds(e: FormEvent) {
@@ -182,20 +193,10 @@ export default function AddFunds() {
               />
             </div>
 
-            <div className="crypto-deposit">
-              <div className="crypto-deposit__head">
-                <span>Deposit address</span>
-                <span className="crypto-deposit__net">{coin.symbol} • {networkLabel}</span>
-              </div>
-              <div className="crypto-deposit__row">
-                <code className="crypto-deposit__addr">{address}</code>
-                <button type="button" className="crypto-deposit__copy" onClick={copyAddress}>
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-              <p className="auth__hint">
-                Send only {coin.symbol} on the {networkLabel} network. Depositing other assets may result in permanent loss.
-              </p>
+            <div className="crypto-field">
+              <span className="crypto-label">Deposit address</span>
+              <p className="auth__hint" style={{ margin: 0 }}>Generate the {coin.symbol} ({networkLabel}) deposit address when you’re ready.</p>
+              <button type="button" className="btn btn--outline" onClick={generateAddress}>Generate address</button>
             </div>
 
             <button type="submit" className="btn btn--green">Add Funds</button>
@@ -212,6 +213,38 @@ export default function AddFunds() {
           </p>
         </div>
       </div>
+
+      {addressOpen && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Deposit address">
+          <div className="modal">
+            <button type="button" className="modal__close" aria-label="Close" onClick={closeAddress}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+            </button>
+            <h3 className="modal__title">Your deposit address</h3>
+            <p className="modal__hint">Send only {coin.symbol} on the {networkLabel} network.</p>
+
+            <div className="crypto-deposit">
+              <div className="crypto-deposit__head">
+                <span>Deposit address</span>
+                <span className="crypto-deposit__net">{coin.symbol} • {networkLabel}</span>
+              </div>
+              <div className="crypto-deposit__row">
+                <code className="crypto-deposit__addr">{address}</code>
+                <button type="button" className="crypto-deposit__copy" onClick={copyAddress}>
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <p className="auth__hint">
+                Depositing other assets or using the wrong network may result in permanent loss.
+              </p>
+            </div>
+
+            <button type="button" className="btn btn--green" onClick={closeAddress}>Done</button>
+          </div>
+        </div>
+      )}
 
       {modalOpen && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Confirm payment">
