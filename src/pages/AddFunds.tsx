@@ -6,12 +6,15 @@ import { recordDeposit } from '../lib/account'
 import { CRYPTO_CURRENCIES, getNetworkLabel, type CryptoCurrency } from '../lib/crypto'
 import CryptoPicker from '../components/CryptoPicker'
 import AmountPresets from '../components/AmountPresets'
+import CurrencySelect from '../components/CurrencySelect'
+import { formatFromUsd, useCurrency } from '../lib/currency'
 
 export default function AddFunds() {
   const navigate = useNavigate()
   const [coin, setCoin] = useState<CryptoCurrency>(CRYPTO_CURRENCIES[0])
   const [networkId, setNetworkId] = useState(CRYPTO_CURRENCIES[0].networks[0].id)
   const [amount, setAmount] = useState('')
+  const [currency, changeCurrency] = useCurrency()
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -191,7 +194,12 @@ export default function AddFunds() {
                 required
                 aria-label="Deposit amount"
               />
+              {amountValue > 0 && currency !== 'USD' && (
+                <p className="auth__hint">{formatFromUsd(amountValue, currency)}</p>
+              )}
             </div>
+
+            <CurrencySelect value={currency} onChange={changeCurrency} id="deposit-currency" />
 
             <div className="crypto-field">
               <span className="crypto-label">Deposit address</span>
@@ -285,6 +293,12 @@ export default function AddFunds() {
                     <span>Network</span>
                     <strong>{networkLabel}</strong>
                   </div>
+                  {currency !== 'USD' && (
+                    <div className="modal__summary-row">
+                      <span>Converted amount</span>
+                      <strong>{formatFromUsd(amountValue, currency)}</strong>
+                    </div>
+                  )}
                   <div className="modal__summary-row">
                     <span>Address</span>
                     <code className="modal__addr">{address}</code>

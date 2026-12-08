@@ -2,10 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { investmentPlans, type InvestmentPlan } from '../data/plans'
 import { getSession } from '../lib/auth'
-
-function formatMoney(n: number): string {
-  return n < Infinity ? `$${n.toLocaleString()}` : 'Infinite'
-}
+import { formatFromUsd, useCurrency } from '../lib/currency'
 
 function amountSuggestions(plan: InvestmentPlan): number[] {
   const top = plan.maxDeposit < Infinity ? plan.maxDeposit : plan.minDeposit * 2
@@ -14,6 +11,8 @@ function amountSuggestions(plan: InvestmentPlan): number[] {
 }
 
 export default function Plans() {
+  const [currency] = useCurrency()
+  const formatMoney = (n: number) => (n < Infinity ? formatFromUsd(n, currency) : 'Infinite')
   const navigate = useNavigate()
   const [expanded, setExpanded] = useState<string | null>(null)
   const [amounts, setAmounts] = useState<Record<string, string>>({})

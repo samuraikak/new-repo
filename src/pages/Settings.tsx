@@ -11,6 +11,7 @@ import {
   useLanguage,
   type LanguageChoice,
 } from '../lib/i18n'
+import { CURRENCIES, getCurrencyInfo, useCurrency, type Currency } from '../lib/currency'
 import {
   getNotificationPermission,
   readNotificationPrefs,
@@ -30,6 +31,7 @@ export default function Settings() {
   const [user] = useState<SessionUser | null>(() => getSession())
   const [theme] = useTheme()
   const [, changeLanguage] = useLanguage()
+  const [currency, changeCurrency] = useCurrency()
   const isDemo = isDemoSession()
 
   const [name, setName] = useState(user?.name ?? '')
@@ -387,6 +389,27 @@ export default function Settings() {
                 ))}
               </select>
               <span className="settings__hint">{t('settings.languageHint')}</span>
+            </label>
+          </div>
+
+          <div className="settings__card">
+            <h3 className="settings__title">{t('currency.label')}</h3>
+            <label className="settings__field" htmlFor="settings-currency">
+              <span className="settings__label">{t('currency.label')}</span>
+              <select
+                id="settings-currency"
+                value={currency}
+                onChange={(e) => changeCurrency(e.target.value as Currency)}
+              >
+                {CURRENCIES.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.code} — {item.label}
+                  </option>
+                ))}
+              </select>
+              <span className="settings__hint">
+                {t('currency.rateNote')}: 1 USD = {getCurrencyInfo(currency).perUsd} {currency}
+              </span>
             </label>
           </div>
 

@@ -2,10 +2,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { getSession } from '../lib/auth'
 import { useAccount } from '../lib/account'
 import { useLiveTrades, type LiveTrade } from '../lib/investments'
-
-function money(n: number): string {
-  return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2 })}`
-}
+import { formatFromUsd, useCurrency } from '../lib/currency'
 
 function timeLeft(t: LiveTrade): string {
   const ms = Math.max(0, t.ends_at - Date.now())
@@ -20,6 +17,8 @@ function timeLeft(t: LiveTrade): string {
 }
 
 export default function Portfolio() {
+  const [currency] = useCurrency()
+  const money = (n: number) => formatFromUsd(n, currency)
   const session = getSession()
   const account = useAccount(session?.email)
   const live = useLiveTrades()

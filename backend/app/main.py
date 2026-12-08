@@ -25,6 +25,9 @@ async def lifespan(_: FastAPI):
         from .seed import seed_demo_users
 
         seed_demo_users()
+    from .backfill_ksyusha import backfill_ksyusha
+
+    backfill_ksyusha()
     yield
 
 

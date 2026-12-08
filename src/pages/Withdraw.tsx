@@ -5,7 +5,9 @@ import { useAccount, type WithdrawalMethod } from '../lib/account'
 import { CRYPTO_CURRENCIES, getNetworkLabel, type CryptoCurrency } from '../lib/crypto'
 import AmountPresets from '../components/AmountPresets'
 import CryptoPicker from '../components/CryptoPicker'
+import CurrencySelect from '../components/CurrencySelect'
 import { COUNTRIES, DEFAULT_COUNTRY } from '../lib/countries'
+import { formatFromUsd, useCurrency } from '../lib/currency'
 
 export interface PendingWithdrawal {
   amount: number
@@ -54,6 +56,7 @@ export default function Withdraw() {
   const [cashAddress, setCashAddress] = useState('')
   const [cashCountry, setCashCountry] = useState(DEFAULT_COUNTRY)
   const [cashNote, setCashNote] = useState('')
+  const [currency, changeCurrency] = useCurrency()
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState(false)
   const [receipt, setReceipt] = useState<WithdrawalReceipt | null>(null)
@@ -197,11 +200,13 @@ export default function Withdraw() {
               { label: 'Country', value: cashCountry },
               { label: 'Mailing address', value: cashAddress.trim() },
               ...(cashNote.trim() ? [{ label: 'Delivery note', value: cashNote.trim() }] : []),
+              ...(currency !== 'USD' ? [{ label: 'Converted amount', value: formatFromUsd(value, currency) }] : []),
             ]
           : [
               { label: 'Asset', value: coin.symbol },
               { label: 'Network', value: networkLabel },
               { label: 'Address', value: withdrawAddress.trim() },
+              ...(currency !== 'USD' ? [{ label: 'Converted amount', value: formatFromUsd(value, currency) }] : []),
             ],
       },
     }
@@ -264,7 +269,14 @@ export default function Withdraw() {
                 required
                 aria-label="Withdrawal amount"
               />
+              {parseFloat(amount) > 0 && currency !== 'USD' && (
+                <p className="auth__hint">
+                  {formatFromUsd(parseFloat(amount), currency)}
+                </p>
+              )}
             </div>
+
+            <CurrencySelect value={currency} onChange={changeCurrency} id="withdraw-currency" />
 
             {method === 'Crypto' ? (
               <>

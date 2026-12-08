@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export type Language = "en" | "es" | "fr" | "de" | "pt" | "ar";
+export type Language = "en" | "es" | "fr" | "de" | "pt" | "ar" | "ru" | "uk";
 export type LanguageChoice = Language | "auto";
 
 const LANGUAGE_KEY = "sn_language";
@@ -217,6 +217,10 @@ const en = {
   "footer.aboutStockNavigators": "About Stock Navigators",
   "footer.legal": "Legal",
   "footer.disclaimer": "If you do not agree with any term or provision of our terms and conditions, please exit the site immediately. Please be advised that your continued use of this site or the products or information provided thereby shall indicate your consent and agreement to these terms and conditions.\n\nStock Navigators may express or utilize testimonials or descriptions of past performance, but such items are not indicative of future results or performance, or any representation, warranty or guarantee that any result will be obtained by you. These results and performances are NOT TYPICAL, and you should not expect to achieve the same or similar results or performance. Your results may differ materially from those expressed or utilized by Stock Navigators due to a number of factors. Please review the information contained in our Terms of Service and Disclaimers.",
+  "currency.label": "Currency",
+  "currency.rateNote": "Approximate exchange rate",
+  "currency.converted": "Converted amount",
+  "currency.usdAmount": "USD amount",
   "hold.title": "Account Temporarily on Hold",
   "hold.sub": "A member of our support team has placed your account on a temporary hold. Trading and withdrawals are paused until the hold is lifted.",
   "hold.ended": "The hold has ended — you can continue trading.",
@@ -795,7 +799,89 @@ const ar: Partial<Dictionary> = {
   "footer.aboutStockNavigators": "عن Stock Navigators",
 };
 
-const dictionaries: Record<Language, Partial<Dictionary>> = { en, es, fr, de, pt, ar };
+const ru: Partial<Dictionary> = {
+  "nav.home": "Главная",
+  "nav.about": "О нас",
+  "nav.learn": "Обучение",
+  "nav.course": "Курс",
+  "nav.plans": "Планы",
+  "nav.events": "События",
+  "nav.reviews": "Отзывы",
+  "nav.contact": "Контакты",
+  "nav.login": "Войти",
+  "nav.getStarted": "Начать",
+  "nav.logOut": "Выйти",
+  "nav.theme": "Тема",
+  "nav.admin": "Админ",
+  "nav.dashboard": "Панель",
+  "menu.dashboard": "Панель",
+  "menu.course": "Курс",
+  "menu.funding": "Пополнение",
+  "menu.withdrawal": "Вывод",
+  "menu.transactions": "Транзакции",
+  "menu.portfolio": "Портфель",
+  "menu.investmentPlans": "Инвестиционные планы",
+  "menu.settings": "Настройки",
+  "menu.adminInbox": "Админ-почта",
+  "menu.signOut": "Выйти",
+  "currency.label": "Валюта",
+  "currency.rateNote": "Примерный курс",
+  "currency.converted": "Сумма в валюте",
+  "currency.usdAmount": "Сумма в USD",
+  "settings.language": "Язык",
+  "settings.auto": "Автоматически",
+  "settings.languageHint": "При автоматическом режиме язык определяется по стране.",
+  "footer.contact": "Связаться с нами",
+  "footer.learn": "Обучение",
+  "footer.aboutUs": "О нас",
+  "footer.reviews": "Отзывы",
+  "footer.readReviews": "Читать отзывы",
+  "footer.aboutStockNavigators": "О Stock Navigators",
+  "footer.legal": "Правовая информация",
+};
+
+const uk: Partial<Dictionary> = {
+  "nav.home": "Головна",
+  "nav.about": "Про нас",
+  "nav.learn": "Навчання",
+  "nav.course": "Курс",
+  "nav.plans": "Плани",
+  "nav.events": "Події",
+  "nav.reviews": "Відгуки",
+  "nav.contact": "Контакти",
+  "nav.login": "Увійти",
+  "nav.getStarted": "Почати",
+  "nav.logOut": "Вийти",
+  "nav.theme": "Тема",
+  "nav.admin": "Адмін",
+  "nav.dashboard": "Панель",
+  "menu.dashboard": "Панель",
+  "menu.course": "Курс",
+  "menu.funding": "Поповнення",
+  "menu.withdrawal": "Виведення",
+  "menu.transactions": "Транзакції",
+  "menu.portfolio": "Портфель",
+  "menu.investmentPlans": "Інвестиційні плани",
+  "menu.settings": "Налаштування",
+  "menu.adminInbox": "Адмін-пошта",
+  "menu.signOut": "Вийти",
+  "currency.label": "Валюта",
+  "currency.rateNote": "Приблизний курс",
+  "currency.converted": "Сума у валюті",
+  "currency.usdAmount": "Сума в USD",
+  "settings.language": "Мова",
+  "settings.auto": "Автоматично",
+  "settings.languageHint": "В автоматичному режимі мова визначається за країною.",
+  "footer.contact": "Зв'яжіться з нами",
+  "footer.learn": "Навчання",
+  "footer.aboutUs": "Про нас",
+  "footer.reviews": "Відгуки",
+  "footer.readReviews": "Читати відгуки",
+  "footer.aboutStockNavigators": "Про Stock Navigators",
+  "footer.legal": "Правова інформація",
+};
+
+const dictionaries: Record<Language, Partial<Dictionary>> = { en, es, fr, de, pt, ar, ru, uk };
 const supported = Object.keys(dictionaries) as Language[];
 
 export const languages: { code: LanguageChoice; label: string }[] = [
@@ -806,6 +892,8 @@ export const languages: { code: LanguageChoice; label: string }[] = [
   { code: "de", label: "Deutsch" },
   { code: "pt", label: "Português" },
   { code: "ar", label: "العربية" },
+  { code: "ru", label: "Русский" },
+  { code: "uk", label: "Українська" },
 ];
 
 const countryLanguage: Record<string, Language> = {
@@ -814,6 +902,8 @@ const countryLanguage: Record<string, Language> = {
   AT: "de", CH: "de", DE: "de", LI: "de",
   AO: "pt", BR: "pt", MZ: "pt", PT: "pt",
   AE: "ar", DZ: "ar", EG: "ar", IQ: "ar", JO: "ar", KW: "ar", LB: "ar", MA: "ar", QA: "ar", SA: "ar", TN: "ar", YE: "ar",
+  AM: "ru", AZ: "ru", BY: "ru", KG: "ru", KZ: "ru", MD: "ru", RU: "ru", TJ: "ru", TM: "ru", UZ: "ru",
+  UA: "uk",
 };
 
 function isLanguage(value: string | null | undefined): value is Language {
