@@ -5326,15 +5326,30 @@ h1.display {
   font-weight: 800;
 }
 
+.notif__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 118;
+  background: rgba(10, 20, 15, 0.32);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  animation: notif-fade 0.18s ease;
+}
+
+@keyframes notif-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .notif__dropdown {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  position: fixed;
+  top: 74px;
+  right: max(16px, env(safe-area-inset-right));
   z-index: 120;
   display: flex;
   flex-direction: column;
-  width: min(360px, calc(100vw - 32px));
-  max-height: 420px;
+  width: min(400px, calc(100vw - 32px));
+  max-height: min(420px, calc(100dvh - 96px));
   overflow: hidden;
   border: 1px solid var(--border-soft);
   border-radius: 14px;
@@ -5364,7 +5379,10 @@ h1.display {
 }
 
 .notif__list {
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .notif__empty {
@@ -5439,6 +5457,15 @@ h1.display {
 
 .notif__read:hover {
   background: rgba(13, 143, 99, 0.1);
+}
+
+@media (max-width: 719.98px) {
+  .notif__dropdown {
+    top: 64px;
+    right: 12px;
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 80px);
+  }
 }
 
 .frozen-backdrop {
@@ -5539,6 +5566,81 @@ h1.display {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-top: 2px;
+}
+
+.chat__more {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.chat__more:hover {
+  opacity: 1;
+}
+
+.chat__menu {
+  position: absolute;
+  right: 6px;
+  bottom: calc(100% - 2px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 130px;
+  padding: 5px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-raised);
+  animation: modal-pop 0.14s ease;
+}
+
+.chat__menu button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.chat__menu button:hover {
+  background: rgba(13, 143, 99, 0.1);
+}
+
+.chat__menu button.is-danger {
+  color: #b00020;
+}
+
+.chat__menu button.is-danger:hover {
+  background: rgba(176, 0, 32, 0.1);
+}
+
+.chat__menu button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.chat__msg {
+  position: relative;
+}
+
+.adminchat__bubble {
+  position: relative;
+}
+
+.adminchat__bubble-actions {
+  display: flex;
+  justify-content: flex-end;
   margin-top: 2px;
 }
 

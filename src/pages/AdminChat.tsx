@@ -8,6 +8,7 @@ import {
   sendAdminReply,
   markConversationRead,
   translateChatMessage,
+  deleteAdminMessage,
   type AdminChatSocket,
   type ChatRow,
 } from '../lib/chat'
@@ -69,6 +70,9 @@ export default function AdminChat() {
   const [visitorTyping, setVisitorTyping] = useState(false)
   const [translations, setTranslations] = useState<Record<string, { language: Language; text: string }>>({})
   const [translatingId, setTranslatingId] = useState<string | null>(null)
+  const [menuId, setMenuId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const socketRef = useRef<AdminChatSocket | null>(null)
   const typingTimerRef = useRef<number | undefined>(undefined)
@@ -124,6 +128,11 @@ export default function AdminChat() {
             typingTimerRef.current = window.setTimeout(() => setVisitorTyping(false), 3000)
           }
         }
+        return
+      }
+      if (type === 'delete_message') {
+        const data = payload as { id?: string } | undefined
+        if (data?.id) setRows((prev) => prev.filter((r) => r.id !== data.id))
       }
     })
     socketRef.current = socket
@@ -197,6 +206,32 @@ export default function AdminChat() {
       setTranslations((prev) => ({ ...prev, [row.id]: { language, text } }))
     }
     setTranslatingId(null)
+  }
+
+  async function copyRow(row: ChatRow) {
+    if (!row.message) return
+    try {
+      await navigator.clipboard.writeText(row.message)
+      setCopiedId(row.id)
+      window.setTimeout(() => setCopiedId(null), 1500)
+    } catch {
+      setError(t('chat.copyFailed'))
+    }
+    setMenuId(null)
+  }
+
+  async function deleteRow(row: ChatRow) {
+    if (deletingId || sess.demo) return
+    if (!window.confirm(t('chat.deleteConfirm'))) return
+    setDeletingId(row.id)
+    const ok = await deleteAdminMessage(row.id)
+    setDeletingId(null)
+    setMenuId(null)
+    if (!ok) {
+      setError(t('chat.deleteFailed'))
+      return
+    }
+    setRows((prev) => prev.filter((r) => r.id !== row.id))
   }
 
   function onPickImage(files: FileList | null) {
@@ -344,16 +379,45 @@ export default function AdminChat() {
                         {new Date(m.created_at).toLocaleString(language, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                         {m.sender === 'admin' ? ` · ${t('admin.you')}` : ''}
                       </span>
-                      {m.sender === 'client' && m.message && (
+                      <div className="adminchat__bubble-actions">
                         <button
                           type="button"
-                          className="chat__translate adminchat__translate"
-                          disabled={translatingId === m.id}
-                          onClick={() => void translateRow(m)}
+                          className="chat__more"
+                          aria-label={t('chat.more')}
+                          aria-expanded={menuId === m.id}
+                          onClick={() => setMenuId(menuId === m.id ? null : m.id)}
                         >
-                          {translatingId === m.id ? t('chat.translating') : t('chat.translate')}
+                          ⋯
                         </button>
-                      )}
+                        {menuId === m.id && (
+                          <div className="chat__menu" role="menu">
+                            {m.sender === 'client' && m.message && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                disabled={translatingId === m.id}
+                                onClick={() => { setMenuId(null); void translateRow(m) }}
+                              >
+                                {translatingId === m.id ? t('chat.translating') : t('chat.translate')}
+                              </button>
+                            )}
+                            {m.message && (
+                              <button type="button" role="menuitem" onClick={() => void copyRow(m)}>
+                                {copiedId === m.id ? t('chat.copied') : t('chat.copy')}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="is-danger"
+                              disabled={deletingId === m.id}
+                              onClick={() => void deleteRow(m)}
+                            >
+                              {deletingId === m.id ? t('chat.deleting') : t('chat.delete')}
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )
                 })}

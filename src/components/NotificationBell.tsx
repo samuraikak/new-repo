@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { getToken } from '../lib/api'
 import { getSession } from '../lib/auth'
 import { t, useLanguage } from '../lib/i18n'
@@ -8,12 +9,17 @@ export default function NotificationBell() {
   const [language] = useLanguage()
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const { items, unread, markRead } = useNotifications()
 
   useEffect(() => {
     if (!open) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const onPointerDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false)
+      const target = e.target as Node
+      if (rootRef.current?.contains(target) || panelRef.current?.contains(target)) return
+      setOpen(false)
     }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
@@ -21,6 +27,7 @@ export default function NotificationBell() {
     document.addEventListener('mousedown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
     return () => {
+      document.body.style.overflow = previousOverflow
       document.removeEventListener('mousedown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
@@ -44,45 +51,49 @@ export default function NotificationBell() {
         {unread > 0 && <span className="notif__badge">{unread > 99 ? '99+' : unread}</span>}
       </button>
 
-      {open && (
-        <div className="notif__dropdown" role="dialog" aria-label={t('notifications.title')}>
-          <div className="notif__head">
-            <strong>{t('notifications.title')}</strong>
-            {unread > 0 && <span className="notif__count">{unread} {t('notifications.unread')}</span>}
-          </div>
-          <div className="notif__list">
-            {items.length === 0 ? (
-              <p className="notif__empty">{t('notifications.empty')}</p>
-            ) : (
-              items.map((item) => (
-                <div key={item.id} className={`notif__item${item.is_read ? '' : ' is-unread'}`}>
-                  <div className="notif__item-body">
-                    <span className="notif__type">{item.type}</span>
-                    <strong>{item.title}</strong>
-                    <p>{item.message}</p>
-                    <span className="notif__time">
-                      {new Date(item.created_at).toLocaleString(language, {
-                        month: 'short',
-                        day: 'numeric',
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      })}
-                    </span>
+      {open && createPortal(
+        <>
+          <div className="notif__backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
+          <div ref={panelRef} className="notif__dropdown" role="dialog" aria-modal="true" aria-label={t('notifications.title')}>
+            <div className="notif__head">
+              <strong>{t('notifications.title')}</strong>
+              {unread > 0 && <span className="notif__count">{unread} {t('notifications.unread')}</span>}
+            </div>
+            <div className="notif__list">
+              {items.length === 0 ? (
+                <p className="notif__empty">{t('notifications.empty')}</p>
+              ) : (
+                items.map((item) => (
+                  <div key={item.id} className={`notif__item${item.is_read ? '' : ' is-unread'}`}>
+                    <div className="notif__item-body">
+                      <span className="notif__type">{item.type}</span>
+                      <strong>{item.title}</strong>
+                      <p>{item.message}</p>
+                      <span className="notif__time">
+                        {new Date(item.created_at).toLocaleString(language, {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                    {!item.is_read && (
+                      <button
+                        type="button"
+                        className="notif__read"
+                        onClick={() => void markRead(item.id)}
+                      >
+                        {t('notifications.markRead')}
+                      </button>
+                    )}
                   </div>
-                  {!item.is_read && (
-                    <button
-                      type="button"
-                      className="notif__read"
-                      onClick={() => void markRead(item.id)}
-                    >
-                      {t('notifications.markRead')}
-                    </button>
-                  )}
-                </div>
-              ))
-            )}
+                ))
+              )}
+            </div>
           </div>
-        </div>
+        </>,
+        document.body,
       )}
     </div>
   )

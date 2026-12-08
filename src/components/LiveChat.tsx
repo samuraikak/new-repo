@@ -6,6 +6,7 @@ import {
   updateVisitorIdentity,
   fetchVisitorThread,
   translateChatMessage,
+  deleteVisitorMessage,
   type ChatRow,
   type ChatSocket,
 } from '../lib/chat'
@@ -102,6 +103,9 @@ export default function LiveChat() {
   const [adminTyping, setAdminTyping] = useState(false)
   const [translations, setTranslations] = useState<Record<string, { language: Language; text: string }>>({})
   const [translatingId, setTranslatingId] = useState<string | null>(null)
+  const [menuId, setMenuId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const messagesRef = useRef<ChatMessage[]>(messages)
   const openRef = useRef(open)
@@ -189,6 +193,17 @@ export default function LiveChat() {
         if (data?.typing) {
           typingTimerRef.current = window.setTimeout(() => setAdminTyping(false), 3000)
         }
+        return
+      }
+      if (type === 'delete_message') {
+        const data = payload as { id?: string } | undefined
+        if (data?.id) {
+          setMessages((prev) => {
+            const next = prev.filter((m) => m.id !== data.id)
+            saveMessages(next)
+            return next
+          })
+        }
       }
     }
 
@@ -208,7 +223,14 @@ export default function LiveChat() {
       const rows = await fetchVisitorThread(visitorId)
       if (cancelled) return
       const map = new Map(messagesRef.current.map((m) => [m.id, m]))
+      const serverIds = new Set(rows.map((r) => String(r.id)))
       let changed = false
+      for (const id of Array.from(map.keys())) {
+        if (/^\d+$/.test(id) && !serverIds.has(id)) {
+          map.delete(id)
+          changed = true
+        }
+      }
       for (const r of rows) {
         const m = rowToMessage(r)
         if (map.has(m.id)) continue
@@ -249,6 +271,36 @@ export default function LiveChat() {
       setTranslations((prev) => ({ ...prev, [message.id]: { language, text } }))
     }
     setTranslatingId(null)
+  }
+
+  async function copyMessage(message: ChatMessage) {
+    if (!message.text) return
+    try {
+      await navigator.clipboard.writeText(message.text)
+      setCopiedId(message.id)
+      window.setTimeout(() => setCopiedId(null), 1500)
+    } catch {
+      setNotice(t('chat.copyFailed'))
+    }
+    setMenuId(null)
+  }
+
+  async function deleteMessage(message: ChatMessage) {
+    if (deletingId || message.role !== 'user') return
+    if (!window.confirm(t('chat.deleteConfirm'))) return
+    setDeletingId(message.id)
+    const ok = await deleteVisitorMessage(message.id, visitorId)
+    setDeletingId(null)
+    setMenuId(null)
+    if (!ok) {
+      setNotice(t('chat.deleteFailed'))
+      return
+    }
+    setMessages((prev) => {
+      const next = prev.filter((m) => m.id !== message.id)
+      saveMessages(next)
+      return next
+    })
   }
 
   function startChat(e: FormEvent) {
@@ -409,17 +461,46 @@ export default function LiveChat() {
                       <span className="chat__msg-time">
                         {new Date(m.time).toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' })}
                       </span>
-                      {m.text && (
-                        <button
-                          type="button"
-                          className="chat__translate"
-                          disabled={translatingId === m.id}
-                          onClick={() => void translateMessage(m)}
-                        >
-                          {translatingId === m.id ? t('chat.translating') : t('chat.translate')}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="chat__more"
+                        aria-label={t('chat.more')}
+                        aria-expanded={menuId === m.id}
+                        onClick={() => setMenuId(menuId === m.id ? null : m.id)}
+                      >
+                        ⋯
+                      </button>
                     </div>
+                    {menuId === m.id && (
+                      <div className="chat__menu" role="menu">
+                        {m.text && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={translatingId === m.id}
+                            onClick={() => { setMenuId(null); void translateMessage(m) }}
+                          >
+                            {translatingId === m.id ? t('chat.translating') : t('chat.translate')}
+                          </button>
+                        )}
+                        {m.text && (
+                          <button type="button" role="menuitem" onClick={() => void copyMessage(m)}>
+                            {copiedId === m.id ? t('chat.copied') : t('chat.copy')}
+                          </button>
+                        )}
+                        {m.role === 'user' && (
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="is-danger"
+                            disabled={deletingId === m.id}
+                            onClick={() => void deleteMessage(m)}
+                          >
+                            {deletingId === m.id ? t('chat.deleting') : t('chat.delete')}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )
               })}

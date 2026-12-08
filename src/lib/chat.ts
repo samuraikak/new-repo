@@ -254,6 +254,27 @@ export async function sendAdminReply(visitorId: string, message: string, visitor
   }
 }
 
+export async function deleteVisitorMessage(messageId: string, visitorId: string): Promise<boolean> {
+  try {
+    await apiFetch(`/api/chat/messages/${encodeURIComponent(messageId)}?visitor_id=${encodeURIComponent(visitorId)}`, {
+      method: 'DELETE',
+      auth: false,
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export async function deleteAdminMessage(messageId: string): Promise<boolean> {
+  try {
+    await apiFetch(`/api/chat/admin/messages/${encodeURIComponent(messageId)}`, { method: 'DELETE' })
+    return true
+  } catch {
+    return false
+  }
+}
+
 export async function markConversationRead(visitorId: string): Promise<void> {
   try {
     await apiFetch(`/api/chat/admin/${encodeURIComponent(visitorId)}/read`, { method: 'POST' })

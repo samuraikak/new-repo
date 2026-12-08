@@ -214,6 +214,37 @@ def mark_read(
     return MessageResponse(ok=True, message="Marked read.")
 
 
+@router.delete("/admin/messages/{message_id}", response_model=MessageResponse)
+async def admin_delete_message(
+    message_id: int, _: Annotated[User, Depends(require_admin)], db: DbSession
+) -> MessageResponse:
+    msg = db.get(ChatMessage, message_id)
+    if not msg:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found.")
+    visitor_id = msg.visitor_id
+    db.delete(msg)
+    db.commit()
+    await manager.send_to_visitor(visitor_id, {"type": "delete_message", "payload": {"id": str(message_id)}})
+    await manager.send_to_admins({"type": "delete_message", "payload": {"id": str(message_id), "visitor_id": visitor_id}})
+    return MessageResponse(ok=True, message="Message deleted.")
+
+
+@router.delete("/messages/{message_id}", response_model=MessageResponse)
+async def delete_client_message(
+    message_id: int,
+    visitor_id: str,
+    db: DbSession,
+) -> MessageResponse:
+    msg = db.get(ChatMessage, message_id)
+    if not msg or msg.visitor_id != visitor_id or msg.sender != "client":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found.")
+    db.delete(msg)
+    db.commit()
+    await manager.send_to_admins({"type": "delete_message", "payload": {"id": str(message_id)}})
+    await manager.send_to_visitor(visitor_id, {"type": "delete_message", "payload": {"id": str(message_id)}})
+    return MessageResponse(ok=True, message="Message deleted.")
+
+
 @router.get("/admin/stats", response_model=dict)
 def admin_stats(_: Annotated[User, Depends(require_admin)], db: DbSession) -> dict:
     unread = db.scalar(

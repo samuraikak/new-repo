@@ -336,6 +336,7 @@ function FrozenModal({ reason, onClose }: { reason: string | null; onClose: () =
         </div>
         <h2 id="frozen-title" className="modal__title">{t('frozen.title')}</h2>
         <p id="frozen-description" className="modal__hint">{t('frozen.sub')}</p>
+        <p className="modal__hint frozen-modal__new-device">{t('frozen.newDevice')}</p>
         {reason && <p className="modal__hint frozen-modal__reason">{t('frozen.reason')}: {reason}</p>}
         <div className="frozen-modal__actions">
           <button
